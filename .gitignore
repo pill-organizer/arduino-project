@@ -1,0 +1,22 @@
+# Secrets - DO NOT COMMIT
+esp8266_pill_organizer/secrets.h
+
+# Arduino build artifacts
+*.elf
+*.hex
+*.bin
+*.map
+build/
+.build/
+
+# IDE files
+.vscode/
+*.code-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.bak
+*~
