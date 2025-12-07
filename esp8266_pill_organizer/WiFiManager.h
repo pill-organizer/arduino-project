@@ -1,9 +1,4 @@
-/**
- * WiFiManager.h - WiFi Connection Management
- * 
- * Handles WiFi connection, reconnection, and status monitoring
- * for the Smart Pill Organizer
- */
+// wifi manager - connection and reconnection
 
 #ifndef WIFI_MANAGER_H
 #define WIFI_MANAGER_H

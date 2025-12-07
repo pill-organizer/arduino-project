@@ -1,9 +1,4 @@
-/**
- * SyncManager.cpp - Firebase Synchronization Management Implementation
- * 
- * Handles periodic and on-demand synchronization with Firebase
- * for the Smart Pill Organizer
- */
+// sync manager implementation
 
 #include "SyncManager.h"
 #include "FirebaseManager.h"
@@ -11,9 +6,6 @@
 #include "BuzzerController.h"
 #include "SerialLCDSender.h"
 
-// ============================================
-// Constructor
-// ============================================
 SyncManager::SyncManager(FirebaseManager& firebaseManager,
                          ScheduleManager& scheduleManager,
                          BuzzerController& buzzerController,
@@ -30,35 +22,26 @@ SyncManager::SyncManager(FirebaseManager& firebaseManager,
     , _maxHumidity(70)
     , _lastSyncTimeMs(0)
     , _lastSyncCheckTimeMs(0)
-    , _periodicSyncIntervalMs(21600000)  // 6 hours default
-    , _syncCheckIntervalMs(30000)         // 30 seconds default
+    , _periodicSyncIntervalMs(21600000)
+    , _syncCheckIntervalMs(30000)
 {
 }
 
-// ============================================
-// Initial Sync
-// ============================================
 void SyncManager::performInitialSync(uint64_t currentTimestampMs) {
-    // Load configuration, schedules, and PIN hash
     loadConfiguration();
     loadSchedules();
     loadPinHash();
     
-    // Clear any pending sync request
     _firebaseManager.clearSyncRequest();
     
     // Update lastSync timestamp
     _firebaseManager.updateLastSync(currentTimestampMs);
     
-    // Mark sync as complete
     _initialSyncDone = true;
     _lastSyncTimeMs = millis();
     _lastSyncCheckTimeMs = millis();
 }
 
-// ============================================
-// Update (call in loop)
-// ============================================
 void SyncManager::update(uint64_t currentTimestampMs) {
     if (!_initialSyncDone) {
         return;
@@ -66,7 +49,6 @@ void SyncManager::update(uint64_t currentTimestampMs) {
     
     unsigned long nowMs = millis();
     
-    // Check for on-demand sync request
     if (nowMs - _lastSyncCheckTimeMs >= _syncCheckIntervalMs) {
         _lastSyncCheckTimeMs = nowMs;
         
@@ -76,22 +58,16 @@ void SyncManager::update(uint64_t currentTimestampMs) {
         }
     }
     
-    // Check for periodic sync
     if (nowMs - _lastSyncTimeMs >= _periodicSyncIntervalMs) {
         performSync(currentTimestampMs, "PERIODIC SYNC (6 HOURS)");
     }
+    resendPinHash();
 }
 
-// ============================================
-// Force Sync
-// ============================================
 void SyncManager::forceSync(uint64_t currentTimestampMs) {
     performSync(currentTimestampMs, "FORCED SYNC");
 }
 
-// ============================================
-// Status Getters
-// ============================================
 bool SyncManager::isInitialSyncDone() const {
     return _initialSyncDone;
 }
@@ -112,17 +88,11 @@ unsigned long SyncManager::getTimeUntilNextSyncMs() const {
     return _periodicSyncIntervalMs - elapsedMs;
 }
 
-// ============================================
-// Environment Range Check
-// ============================================
 bool SyncManager::isEnvironmentInRange(int temperature, int humidity) const {
     return (temperature >= _minTemp && temperature <= _maxTemp &&
             humidity >= _minHumidity && humidity <= _maxHumidity);
 }
 
-// ============================================
-// Configuration
-// ============================================
 void SyncManager::setPeriodicSyncIntervalMs(unsigned long intervalMs) {
     _periodicSyncIntervalMs = intervalMs;
 }
@@ -131,25 +101,16 @@ void SyncManager::setSyncRequestCheckIntervalMs(unsigned long intervalMs) {
     _syncCheckIntervalMs = intervalMs;
 }
 
-// ============================================
-// Private: Perform Sync
-// ============================================
 void SyncManager::performSync(uint64_t currentTimestampMs, const char* syncType) {
-    // Reload configuration, schedules, and PIN hash
     loadConfiguration();
     loadSchedules();
     loadPinHash();
     
     // Update lastSync timestamp
     _firebaseManager.updateLastSync(currentTimestampMs);
-    
-    // Reset sync timer
     _lastSyncTimeMs = millis();
 }
 
-// ============================================
-// Private: Load Configuration
-// ============================================
 void SyncManager::loadConfiguration() {
     bool buzzerEnabled = true;
     
@@ -159,18 +120,12 @@ void SyncManager::loadConfiguration() {
     }
 }
 
-// ============================================
-// Private: Load Schedules
-// ============================================
 void SyncManager::loadSchedules() {
     int maxSchedules = _scheduleManager.getMaxSchedules();
     int count = _firebaseManager.loadSchedules(_scheduleManager.getSchedulesArray(), maxSchedules);
     _scheduleManager.setScheduleCount(count);
 }
 
-// ============================================
-// Private: Load PIN Hash
-// ============================================
 void SyncManager::loadPinHash() {
     String pinHash;
     if (_firebaseManager.loadPinHash(pinHash)) {
@@ -179,9 +134,6 @@ void SyncManager::loadPinHash() {
     }
 }
 
-// ============================================
-// Re-send cached PIN hash
-// ============================================
 void SyncManager::resendPinHash() {
     if (_cachedPinHash.length() == 64) {
         _lcdSender.sendPinHash(_cachedPinHash.c_str());

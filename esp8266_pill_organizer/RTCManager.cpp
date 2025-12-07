@@ -1,15 +1,7 @@
-/**
- * RTCManager.cpp - Real-Time Clock Management Implementation
- * 
- * Handles DS3231 RTC operations and NTP synchronization
- * for the Smart Pill Organizer
- */
+// rtc manager implementation
 
 #include "RTCManager.h"
 
-// ============================================
-// Constructor
-// ============================================
 RTCManager::RTCManager(uint8_t sdaPin, uint8_t sclPin)
     : _sdaPin(sdaPin)
     , _sclPin(sclPin)
@@ -17,9 +9,6 @@ RTCManager::RTCManager(uint8_t sdaPin, uint8_t sclPin)
 {
 }
 
-// ============================================
-// Initialization
-// ============================================
 bool RTCManager::begin() {
     Wire.begin(_sdaPin, _sclPin);
     
@@ -34,17 +23,11 @@ bool RTCManager::begin() {
     return true;
 }
 
-// ============================================
-// Power Status
-// ============================================
 bool RTCManager::lostPower() {
     if (!_initialized) return true;
     return _rtc.lostPower();
 }
 
-// ============================================
-// NTP Synchronization
-// ============================================
 bool RTCManager::syncWithNTP(const char* ntpServer, long gmtOffsetSec, int daylightOffsetSec) {
     configTime(gmtOffsetSec, daylightOffsetSec, ntpServer, "time.nist.gov");
     
@@ -66,7 +49,6 @@ bool RTCManager::syncWithNTP(const char* ntpServer, long gmtOffsetSec, int dayli
     localtime_r(&ntpTime, &timeinfo);
     Serial.println(F("NTP OK"));
     
-    // Create DateTime from NTP
     DateTime ntpDateTime(
         timeinfo.tm_year + 1900,
         timeinfo.tm_mon + 1,
@@ -76,7 +58,6 @@ bool RTCManager::syncWithNTP(const char* ntpServer, long gmtOffsetSec, int dayli
         timeinfo.tm_sec
     );
     
-    // Compare with RTC time
     if (_initialized) {
         DateTime rtcNow = _rtc.now();
         int32_t diff = ntpDateTime.unixtime() - rtcNow.unixtime();
@@ -89,9 +70,6 @@ bool RTCManager::syncWithNTP(const char* ntpServer, long gmtOffsetSec, int dayli
     return true;
 }
 
-// ============================================
-// Time Getters
-// ============================================
 DateTime RTCManager::now() {
     if (!_initialized) {
         return DateTime(2000, 1, 1, 0, 0, 0);
@@ -112,13 +90,12 @@ int RTCManager::getSecond() {
 }
 
 int RTCManager::getDayOfWeek() {
-    // RTClib returns 0=Sunday, 1=Monday, ..., 6=Saturday
-    // We need 1=Monday, 2=Tuesday, ..., 7=Sunday
+    // convert to 1=monday, 7=sunday
     int dow = now().dayOfTheWeek();
     if (dow == 0) {
-        return 7;  // Sunday -> 7
+        return 7;
     }
-    return dow;  // 1-6 stays the same (Mon-Sat)
+    return dow;
 }
 
 uint32_t RTCManager::getUnixTime() {
@@ -142,9 +119,6 @@ float RTCManager::getTemperature() {
     return _rtc.getTemperature();
 }
 
-// ============================================
-// Formatted Strings
-// ============================================
 String RTCManager::getTimeString() {
     DateTime dt = now();
     char buffer[12];
@@ -179,28 +153,17 @@ String RTCManager::getISO8601Timestamp() {
     return String(buffer);
 }
 
-// ============================================
-// Time Setter
-// ============================================
 void RTCManager::setTime(const DateTime& dt) {
     if (!_initialized) return;
     _rtc.adjust(dt);
 }
 
-// ============================================
-// Status
-// ============================================
 void RTCManager::printCurrentTime() {
-    // Removed verbose logging
 }
 
 bool RTCManager::isReady() const {
     return _initialized;
 }
 
-// ============================================
-// Private Helpers
-// ============================================
 void RTCManager::printRTCInfo() {
-    // Removed verbose logging
 }

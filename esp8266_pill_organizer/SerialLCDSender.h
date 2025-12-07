@@ -1,9 +1,4 @@
-/**
- * SerialLCDSender.h
- * 
- * Sends LCD commands to Arduino via SoftwareSerial
- * Replaces direct LCDManager on ESP8266
- */
+// serial lcd sender - commands to arduino via softserial
 
 #ifndef SERIAL_LCD_SENDER_H
 #define SERIAL_LCD_SENDER_H
@@ -31,9 +26,6 @@ public:
      */
     void update();
     
-    // ----------------------------------------
-    // Display Commands (mirror LCDManager API)
-    // ----------------------------------------
     
     /**
      * Show time and status

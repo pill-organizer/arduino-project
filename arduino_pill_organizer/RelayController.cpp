@@ -1,8 +1,4 @@
-/**
- * RelayController.cpp
- * 
- * Implementation of RelayController class
- */
+// relay controller implementation
 
 #include "RelayController.h"
 
@@ -12,7 +8,7 @@ RelayController::RelayController(uint8_t pin)
 
 void RelayController::begin() {
     pinMode(relayPin, OUTPUT);
-    lock();  // Start in locked state
+    lock();
 }
 
 void RelayController::setUnlockDuration(unsigned long durationMs) {
@@ -31,7 +27,6 @@ void RelayController::lock() {
 }
 
 void RelayController::update() {
-    // Auto-lock if unlock duration has elapsed
     if (isUnlocked && (millis() - unlockStartTime >= unlockDuration)) {
         lock();
     }

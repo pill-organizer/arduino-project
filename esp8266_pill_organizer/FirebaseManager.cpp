@@ -1,11 +1,4 @@
-/**
- * FirebaseManager.cpp - Firebase Database Management Implementation
- * 
- * Handles Firebase Realtime Database operations with Service Account auth
- * for the Smart Pill Organizer
- */
-
-// Firebase configuration - must be before FirebaseClient.h
+// firebase manager implementation
 #define ENABLE_SERVICE_AUTH
 #define ENABLE_DATABASE
 
@@ -16,16 +9,13 @@
 #include "FirebaseManager.h"
 #include "ScheduleManager.h"  // For Schedule struct
 
-// Helper macros for casting void pointers
+// helper macros for void pointer casting
 #define SSL_CLIENT    ((WiFiClientSecure*)_sslClient)
 #define ASYNC_CLIENT  ((AsyncClientClass*)_aClient)
 #define SA_AUTH       ((ServiceAuth*)_saAuth)
 #define FB_APP        ((FirebaseApp*)_app)
 #define FB_DATABASE   ((RealtimeDatabase*)_database)
 
-// ============================================
-// Constructor
-// ============================================
 FirebaseManager::FirebaseManager(const char* databaseUrl, 
                                  const char* projectId, 
                                  const char* clientEmail, 
@@ -45,9 +35,6 @@ FirebaseManager::FirebaseManager(const char* databaseUrl,
 {
 }
 
-// ============================================
-// Destructor
-// ============================================
 FirebaseManager::~FirebaseManager() {
     if (_database) delete FB_DATABASE;
     if (_app) delete FB_APP;
@@ -56,31 +43,20 @@ FirebaseManager::~FirebaseManager() {
     if (_sslClient) delete SSL_CLIENT;
 }
 
-// ============================================
-// Initialization
-// ============================================
 bool FirebaseManager::begin(time_t currentTime) {
-    // Configure SSL
     configureSSL();
     
-    // Create async client
     _aClient = new AsyncClientClass(*SSL_CLIENT);
     
-    // Create service account auth
     _saAuth = new ServiceAuth(_clientEmail, _projectId, _privateKey, 3000);
     
-    // Create Firebase app
     _app = new FirebaseApp();
     
-    // Set time for JWT generation
     FB_APP->setTime(currentTime);
     
-    // Authenticate
     initializeApp(*ASYNC_CLIENT, *FB_APP, getAuth(*SA_AUTH), 20000);
     
-    // Check result
     if (FB_APP->ready()) {
-        // Setup Realtime Database
         _database = new RealtimeDatabase();
         FB_APP->getApp<RealtimeDatabase>(*FB_DATABASE);
         FB_DATABASE->url(_databaseUrl);
@@ -97,18 +73,12 @@ bool FirebaseManager::begin(time_t currentTime) {
     }
 }
 
-// ============================================
-// Loop Maintenance
-// ============================================
 void FirebaseManager::loop() {
     if (_app) {
         FB_APP->loop();
     }
 }
 
-// ============================================
-// Status
-// ============================================
 bool FirebaseManager::isReady() const {
     return _initialized && _app && FB_APP->ready();
 }
@@ -127,9 +97,6 @@ int FirebaseManager::getLastErrorCode() const {
     return _lastErrorCode;
 }
 
-// ============================================
-// Load Configuration
-// ============================================
 bool FirebaseManager::loadConfig(bool& buzzerEnabled, bool& pushEnabled,
                                   int& minTemp, int& maxTemp, 
                                   int& minHumidity, int& maxHumidity) {
@@ -155,7 +122,7 @@ bool FirebaseManager::loadConfig(bool& buzzerEnabled, bool& pushEnabled,
     buzzerEnabled = doc["buzzerEnabled"] | true;
     pushEnabled = doc["pushNotificationsEnabled"] | true;
     
-    // Environment thresholds (with defaults)
+    // environment thresholds
     minTemp = doc["tempMin"] | 15;
     maxTemp = doc["tempMax"] | 30;
     minHumidity = doc["humidityMin"] | 30;
@@ -164,9 +131,6 @@ bool FirebaseManager::loadConfig(bool& buzzerEnabled, bool& pushEnabled,
     return true;
 }
 
-// ============================================
-// Load PIN Hash
-// ============================================
 bool FirebaseManager::loadPinHash(String& pinHash) {
     if (!isReady()) return false;
     
@@ -180,11 +144,11 @@ bool FirebaseManager::loadPinHash(String& pinHash) {
         return false;
     }
     
-    // Remove quotes if present (Firebase returns JSON string)
+    // remove quotes if present
     if (hash.startsWith("\"")) hash = hash.substring(1);
     if (hash.endsWith("\"")) hash = hash.substring(0, hash.length() - 1);
     
-    // Validate SHA256 hash length (64 hex chars)
+    // validate hash length
     if (hash.length() != 64) {
         return false;
     }
@@ -193,9 +157,6 @@ bool FirebaseManager::loadPinHash(String& pinHash) {
     return true;
 }
 
-// ============================================
-// Load Schedules
-// ============================================
 int FirebaseManager::loadSchedules(Schedule* schedules, int maxSchedules) {
     if (!isReady()) {
         return 0;
@@ -234,7 +195,7 @@ int FirebaseManager::loadSchedules(Schedule* schedules, int maxSchedules) {
         
         schedules[count].id = kv.key().c_str();
         
-        // Parse time string "HH:MM" into hour and minute
+        // parse time string
         String timeStr = sched["time"].as<String>();
         int colonIdx = timeStr.indexOf(':');
         if (colonIdx > 0) {
@@ -245,11 +206,10 @@ int FirebaseManager::loadSchedules(Schedule* schedules, int maxSchedules) {
             schedules[count].minute = 0;
         }
         
-        // pillName in database maps to medicine in code
         schedules[count].medicine = sched["pillName"].as<String>();
         schedules[count].enabled = sched["enabled"] | true;
         
-        // Parse days string "1,2,3,4,5,6,7" (1=Monday, 7=Sunday)
+        // parse days
         schedules[count].days = sched["days"].as<String>();
         
         schedules[count].triggered = false;
@@ -260,15 +220,11 @@ int FirebaseManager::loadSchedules(Schedule* schedules, int maxSchedules) {
     return count;
 }
 
-// ============================================
-// Send Environmental Data
-// ============================================
 bool FirebaseManager::sendEnvironmentalData(int temperature, int humidity, uint64_t timestampMs) {
     if (!isReady()) {
         return false;
     }
     
-    // Use timestamp in ms as key
     char pathBuffer[50];
     snprintf(pathBuffer, sizeof(pathBuffer), "/environmental/hourly/%llu", timestampMs);
     String path = pathBuffer;
@@ -291,9 +247,6 @@ bool FirebaseManager::sendEnvironmentalData(int temperature, int humidity, uint6
     }
 }
 
-// ============================================
-// Create Notification
-// ============================================
 bool FirebaseManager::createNotification(const String& medicine, uint64_t timestampMs) {
     if (!isReady()) {
         return false;
@@ -318,29 +271,20 @@ bool FirebaseManager::createNotification(const String& medicine, uint64_t timest
     }
 }
 
-// ============================================
-// Check Sync Request Flag
-// ============================================
 bool FirebaseManager::checkSyncRequest() {
     if (!isReady()) {
         return false;
     }
     
-    // Read the syncRequest flag from Firebase
     String result = FB_DATABASE->get<String>(*ASYNC_CLIENT, "/device/syncRequest");
     
     if (ASYNC_CLIENT->lastError().code() != 0) {
-        // Error reading - don't trigger sync
         return false;
     }
     
-    // Check if the result is "true"
     return (result == "true");
 }
 
-// ============================================
-// Clear Sync Request Flag
-// ============================================
 bool FirebaseManager::clearSyncRequest() {
     if (!isReady()) return false;
     
@@ -348,9 +292,6 @@ bool FirebaseManager::clearSyncRequest() {
     return (ASYNC_CLIENT->lastError().code() == 0 && success);
 }
 
-// ============================================
-// Update Last Sync Timestamp
-// ============================================
 bool FirebaseManager::updateLastSync(uint64_t timestampMs) {
     if (!isReady()) return false;
     
@@ -358,9 +299,6 @@ bool FirebaseManager::updateLastSync(uint64_t timestampMs) {
     return (ASYNC_CLIENT->lastError().code() == 0 && success);
 }
 
-// ============================================
-// Private: SSL Configuration
-// ============================================
 void FirebaseManager::configureSSL() {
     _sslClient = new WiFiClientSecure();
     SSL_CLIENT->setInsecure();

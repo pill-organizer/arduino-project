@@ -1,9 +1,4 @@
-/**
- * RTCManager.h - Real-Time Clock Management
- * 
- * Handles DS3231 RTC operations and NTP synchronization
- * for the Smart Pill Organizer
- */
+// rtc manager - ds3231 and ntp sync
 
 #ifndef RTC_MANAGER_H
 #define RTC_MANAGER_H

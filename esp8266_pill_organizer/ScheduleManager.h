@@ -1,9 +1,4 @@
-/**
- * ScheduleManager.h - Pill Schedule Management
- * 
- * Handles pill reminder schedules and alarm triggering
- * for the Smart Pill Organizer
- */
+// schedule manager - pill reminders and alarms
 
 #ifndef SCHEDULE_MANAGER_H
 #define SCHEDULE_MANAGER_H

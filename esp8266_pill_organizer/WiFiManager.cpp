@@ -1,29 +1,18 @@
-/**
- * WiFiManager.cpp - WiFi Connection Management Implementation
- * 
- * Handles WiFi connection, reconnection, and status monitoring
- * for the Smart Pill Organizer
- */
+// wifi manager implementation
 
 #include "WiFiManager.h"
 
-// ============================================
-// Constructor
-// ============================================
 WiFiManager::WiFiManager(const char* ssid, const char* password)
     : _ssid(ssid)
     , _password(password)
     , _lastReconnectAttempt(0)
-    , _reconnectInterval(30000)      // Default: 30 seconds between attempts
+    , _reconnectInterval(30000)
     , _reconnectAttempts(0)
-    , _maxReconnectAttempts(0)       // Default: unlimited
+    , _maxReconnectAttempts(0)
     , _wasConnected(false)
 {
 }
 
-// ============================================
-// Initial Connection
-// ============================================
 bool WiFiManager::connect(int timeoutSeconds) {
     Serial.print(F("WiFi: "));
     Serial.println(_ssid);
@@ -33,9 +22,8 @@ bool WiFiManager::connect(int timeoutSeconds) {
     WiFi.persistent(true);
     WiFi.begin(_ssid, _password);
     
-    // Wait for connection with timeout
     int attempts = 0;
-    int maxAttempts = timeoutSeconds * 2;  // 500ms per attempt
+    int maxAttempts = timeoutSeconds * 2;
     
     while (WiFi.status() != WL_CONNECTED && attempts < maxAttempts) {
         delay(500);
@@ -54,9 +42,6 @@ bool WiFiManager::connect(int timeoutSeconds) {
     }
 }
 
-// ============================================
-// Maintain Connection (Reconnection Logic)
-// ============================================
 bool WiFiManager::maintainConnection() {
     if (WiFi.status() == WL_CONNECTED) {
         if (!_wasConnected) {
@@ -72,13 +57,11 @@ bool WiFiManager::maintainConnection() {
         _wasConnected = false;
     }
     
-    // Check if enough time has passed since last attempt
     unsigned long currentTime = millis();
     if (currentTime - _lastReconnectAttempt < _reconnectInterval) {
         return false;
     }
     
-    // Check if max attempts reached
     if (_maxReconnectAttempts > 0 && _reconnectAttempts >= _maxReconnectAttempts) {
         if (currentTime - _lastReconnectAttempt >= _reconnectInterval) {
             _lastReconnectAttempt = currentTime;
@@ -86,7 +69,6 @@ bool WiFiManager::maintainConnection() {
         return false;
     }
     
-    // Attempt reconnection
     _lastReconnectAttempt = currentTime;
     _reconnectAttempts++;
     
@@ -94,7 +76,6 @@ bool WiFiManager::maintainConnection() {
     delay(100);
     WiFi.begin(_ssid, _password);
     
-    // Wait briefly for connection
     int waitAttempts = 0;
     while (WiFi.status() != WL_CONNECTED && waitAttempts < 20) {
         delay(500);
@@ -110,9 +91,6 @@ bool WiFiManager::maintainConnection() {
     return false;
 }
 
-// ============================================
-// Connection Status
-// ============================================
 bool WiFiManager::isConnected() const {
     return WiFi.status() == WL_CONNECTED;
 }
@@ -154,9 +132,6 @@ unsigned int WiFiManager::getReconnectAttempts() const {
     return _reconnectAttempts;
 }
 
-// ============================================
-// Configuration
-// ============================================
 void WiFiManager::setReconnectInterval(unsigned long intervalMs) {
     _reconnectInterval = intervalMs;
 }
@@ -165,9 +140,6 @@ void WiFiManager::setMaxReconnectAttempts(unsigned int maxAttempts) {
     _maxReconnectAttempts = maxAttempts;
 }
 
-// ============================================
-// Private Helper Functions
-// ============================================
 void WiFiManager::printStatus() const {
     Serial.printf("[WIFI]   Status: %s\n", getStatusString().c_str());
 }

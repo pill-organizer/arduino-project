@@ -1,8 +1,4 @@
-/**
- * SerialLCDSender.cpp
- * 
- * Implementation of SerialLCDSender class
- */
+// serial lcd sender implementation
 
 #include "SerialLCDSender.h"
 
@@ -22,7 +18,7 @@ void SerialLCDSender::begin() {
 void SerialLCDSender::update() {
     unsigned long nowMs = millis();
     
-    // Track colon blink state every 500ms
+    // track colon blink state every 500ms
     if (nowMs - _lastUpdateMs >= 500) {
         _lastUpdateMs = nowMs;
         _colonVisible = !_colonVisible;

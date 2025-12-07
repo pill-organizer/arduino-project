@@ -1,11 +1,8 @@
-/**
- * LCDManager.cpp - I2C LCD 1602A Display Management Implementation for Arduino
- */
+// lcd manager implementation
 
 #include "LCDManager.h"
 
-// Custom character definitions (5x8 pixels)
-// WiFi connected icon
+// custom characters (5x8 pixels)
 const uint8_t CHAR_WIFI[] PROGMEM = {
     0b00000,
     0b01110,
@@ -17,7 +14,6 @@ const uint8_t CHAR_WIFI[] PROGMEM = {
     0b00000
 };
 
-// WiFi disconnected icon
 const uint8_t CHAR_NO_WIFI[] PROGMEM = {
     0b00000,
     0b01110,
@@ -29,7 +25,6 @@ const uint8_t CHAR_NO_WIFI[] PROGMEM = {
     0b00000
 };
 
-// Sync OK icon (checkmark)
 const uint8_t CHAR_SYNC_OK[] PROGMEM = {
     0b00000,
     0b00001,
@@ -41,7 +36,6 @@ const uint8_t CHAR_SYNC_OK[] PROGMEM = {
     0b00000
 };
 
-// Pill icon
 const uint8_t CHAR_PILL[] PROGMEM = {
     0b00000,
     0b01110,
@@ -53,7 +47,6 @@ const uint8_t CHAR_PILL[] PROGMEM = {
     0b00000
 };
 
-// Temperature icon
 const uint8_t CHAR_TEMP[] PROGMEM = {
     0b00100,
     0b01010,
@@ -65,7 +58,6 @@ const uint8_t CHAR_TEMP[] PROGMEM = {
     0b01110
 };
 
-// Humidity icon (droplet)
 const uint8_t CHAR_HUMIDITY[] PROGMEM = {
     0b00100,
     0b00100,
@@ -77,7 +69,6 @@ const uint8_t CHAR_HUMIDITY[] PROGMEM = {
     0b01110
 };
 
-// Bell icon (alarm)
 const uint8_t CHAR_BELL[] PROGMEM = {
     0b00100,
     0b01110,
@@ -89,7 +80,6 @@ const uint8_t CHAR_BELL[] PROGMEM = {
     0b00000
 };
 
-// Custom char indices
 #define CHAR_IDX_WIFI      0
 #define CHAR_IDX_NO_WIFI   1
 #define CHAR_IDX_SYNC_OK   2
@@ -98,9 +88,6 @@ const uint8_t CHAR_BELL[] PROGMEM = {
 #define CHAR_IDX_HUMIDITY  5
 #define CHAR_IDX_BELL      6
 
-// ============================================
-// Constructor
-// ============================================
 LCDManager::LCDManager(uint8_t i2cAddress, uint8_t cols, uint8_t rows)
     : _lcd(i2cAddress, cols, rows)
     , _cols(cols)
@@ -109,9 +96,6 @@ LCDManager::LCDManager(uint8_t i2cAddress, uint8_t cols, uint8_t rows)
 {
 }
 
-// ============================================
-// Initialize
-// ============================================
 bool LCDManager::begin() {
     _lcd.init();
     _lcd.backlight();
@@ -122,13 +106,9 @@ bool LCDManager::begin() {
     return true;
 }
 
-// ============================================
-// Create Custom Characters
-// ============================================
 void LCDManager::createCustomChars() {
     uint8_t charBuffer[8];
     
-    // Load from PROGMEM and create each character
     memcpy_P(charBuffer, CHAR_WIFI, 8);
     _lcd.createChar(CHAR_IDX_WIFI, charBuffer);
     
@@ -151,21 +131,13 @@ void LCDManager::createCustomChars() {
     _lcd.createChar(CHAR_IDX_BELL, charBuffer);
 }
 
-// ============================================
-// Update (call in loop)
-// ============================================
 void LCDManager::update() {
-    // Empty for now - colon blinking is handled by ESP8266
 }
 
-// ============================================
-// Show Time and Status
-// ============================================
 void LCDManager::showTimeAndStatus(uint8_t hour, uint8_t minute, uint8_t second,
                                     bool wifiConnected, bool syncOk, bool colonVisible) {
     _currentMode = DisplayMode::TIME_AND_STATUS;
     
-    // Line 1: Time centered
     char timeStr[17];
     char colon = colonVisible ? ':' : ' ';
     snprintf(timeStr, sizeof(timeStr), "    %02d%c%02d%c%02d    ", 
@@ -174,14 +146,11 @@ void LCDManager::showTimeAndStatus(uint8_t hour, uint8_t minute, uint8_t second,
     _lcd.setCursor(0, 0);
     _lcd.print(timeStr);
     
-    // Line 2: Status icons and text
     _lcd.setCursor(0, 1);
     
-    // WiFi status
     _lcd.write(wifiConnected ? CHAR_IDX_WIFI : CHAR_IDX_NO_WIFI);
     _lcd.print(wifiConnected ? "WiFi " : "---- ");
     
-    // Sync status
     if (syncOk) {
         _lcd.write(CHAR_IDX_SYNC_OK);
         _lcd.print("Synced    ");
@@ -190,31 +159,22 @@ void LCDManager::showTimeAndStatus(uint8_t hour, uint8_t minute, uint8_t second,
     }
 }
 
-// ============================================
-// Show Next Pill
-// ============================================
 void LCDManager::showNextPill(const char* medicineName, uint8_t hour, uint8_t minute) {
     _currentMode = DisplayMode::NEXT_PILL;
     
-    // Line 1: "Next pill:" with icon
     _lcd.setCursor(0, 0);
     _lcd.write(CHAR_IDX_PILL);
     _lcd.print(" Next: ");
     
-    // Time
     char timeStr[6];
     snprintf(timeStr, sizeof(timeStr), "%02d:%02d", hour, minute);
     _lcd.print(timeStr);
     _lcd.print("  ");
     
-    // Line 2: Medicine name (truncated if needed)
     _lcd.setCursor(0, 1);
     printPadded(1, 0, medicineName, _cols);
 }
 
-// ============================================
-// Show No Pills
-// ============================================
 void LCDManager::showNoPills() {
     _currentMode = DisplayMode::NEXT_PILL;
     
@@ -226,13 +186,9 @@ void LCDManager::showNoPills() {
     _lcd.print("   scheduled    ");
 }
 
-// ============================================
-// Show Sensor Data
-// ============================================
 void LCDManager::showSensorData(float temperature, float humidity) {
     _currentMode = DisplayMode::SENSOR_DATA;
     
-    // Line 1: Temperature
     _lcd.setCursor(0, 0);
     _lcd.write(CHAR_IDX_TEMP);
     _lcd.print(" Temp: ");
@@ -240,9 +196,8 @@ void LCDManager::showSensorData(float temperature, float humidity) {
     char tempStr[8];
     dtostrf(temperature, 4, 1, tempStr);
     _lcd.print(tempStr);
-    _lcd.print("\xDF" "C  ");  // Degree symbol + C
+    _lcd.print("\xDF" "C  ");
     
-    // Line 2: Humidity
     _lcd.setCursor(0, 1);
     _lcd.write(CHAR_IDX_HUMIDITY);
     _lcd.print(" Humid: ");
@@ -253,27 +208,19 @@ void LCDManager::showSensorData(float temperature, float humidity) {
     _lcd.print("%  ");
 }
 
-// ============================================
-// Show Alarm Active
-// ============================================
 void LCDManager::showAlarmActive(const char* medicineName) {
     _currentMode = DisplayMode::ALARM_ACTIVE;
     
-    // Line 1: Alarm icon and message
     _lcd.setCursor(0, 0);
     _lcd.write(CHAR_IDX_BELL);
     _lcd.print(" PILL TIME! ");
     _lcd.write(CHAR_IDX_BELL);
     _lcd.print("  ");
     
-    // Line 2: Medicine name
     _lcd.setCursor(0, 1);
     printPadded(1, 0, medicineName, _cols);
 }
 
-// ============================================
-// Show Custom Message
-// ============================================
 void LCDManager::showMessage(const char* line1, const char* line2) {
     _currentMode = DisplayMode::CUSTOM_MESSAGE;
     
@@ -284,18 +231,12 @@ void LCDManager::showMessage(const char* line1, const char* line2) {
     printPadded(1, 0, line2, _cols);
 }
 
-// ============================================
-// Show Startup
-// ============================================
 void LCDManager::showStartup() {
     clear();
     printCentered(0, "Smart Pill");
-    printCentered(1, "Organizer v2.0");
+    printCentered(1, "Organizer");
 }
 
-// ============================================
-// Show WiFi Connecting
-// ============================================
 void LCDManager::showWiFiConnecting(const char* ssid) {
     _lcd.setCursor(0, 0);
     _lcd.print("Connecting WiFi ");
@@ -304,17 +245,11 @@ void LCDManager::showWiFiConnecting(const char* ssid) {
     printPadded(1, 0, ssid, _cols);
 }
 
-// ============================================
-// Show Syncing
-// ============================================
 void LCDManager::showSyncing() {
     printCentered(0, "Syncing...");
     printCentered(1, "Please wait");
 }
 
-// ============================================
-// Backlight Control
-// ============================================
 void LCDManager::setBacklight(bool on) {
     if (on) {
         _lcd.backlight();
@@ -323,23 +258,14 @@ void LCDManager::setBacklight(bool on) {
     }
 }
 
-// ============================================
-// Clear Display
-// ============================================
 void LCDManager::clear() {
     _lcd.clear();
 }
 
-// ============================================
-// Get Current Mode
-// ============================================
 DisplayMode LCDManager::getMode() const {
     return _currentMode;
 }
 
-// ============================================
-// Helper: Print Centered
-// ============================================
 void LCDManager::printCentered(uint8_t row, const char* text) {
     uint8_t len = strlen(text);
     uint8_t startCol = 0;
@@ -350,26 +276,20 @@ void LCDManager::printCentered(uint8_t row, const char* text) {
     
     _lcd.setCursor(0, row);
     
-    // Print leading spaces
     for (uint8_t i = 0; i < startCol; i++) {
         _lcd.print(' ');
     }
     
-    // Print text (truncated if too long)
     for (uint8_t i = 0; i < _cols - startCol && text[i] != '\0'; i++) {
         _lcd.print(text[i]);
     }
     
-    // Print trailing spaces
     uint8_t endCol = startCol + len;
     for (uint8_t i = endCol; i < _cols; i++) {
         _lcd.print(' ');
     }
 }
 
-// ============================================
-// Helper: Print Padded
-// ============================================
 void LCDManager::printPadded(uint8_t row, uint8_t col, const char* text, uint8_t maxLen) {
     _lcd.setCursor(col, row);
     
@@ -379,7 +299,6 @@ void LCDManager::printPadded(uint8_t row, uint8_t col, const char* text, uint8_t
         i++;
     }
     
-    // Pad with spaces
     while (i < maxLen) {
         _lcd.print(' ');
         i++;

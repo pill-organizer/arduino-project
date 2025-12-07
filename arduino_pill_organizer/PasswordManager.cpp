@@ -1,13 +1,9 @@
-/**
- * PasswordManager.cpp
- * 
- * Implementation of PasswordManager class with SHA256 hash validation
- */
+// password manager implementation
 
 #include "PasswordManager.h"
 #include "config.h"
 
-// SHA256 constants
+// sha256 constants
 static const uint32_t K[] PROGMEM = {
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
     0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -45,6 +41,7 @@ void PasswordManager::setPinHash(const char* hash) {
         strncpy(_pinHash, hash, HASH_LENGTH);
         _pinHash[HASH_LENGTH] = '\0';
         _hashSet = true;
+        Serial.println(F("Hash OK"));
     }
 }
 
@@ -71,7 +68,6 @@ void PasswordManager::sha256(const char* input, char* output) {
     size_t len = strlen(input);
     size_t bitLen = len * 8;
     
-    // Calculate padded length (multiple of 64 bytes)
     size_t paddedLen = ((len + 8) / 64 + 1) * 64;
     uint8_t* msg = (uint8_t*)malloc(paddedLen);
     if (!msg) {
@@ -81,18 +77,14 @@ void PasswordManager::sha256(const char* input, char* output) {
     
     memset(msg, 0, paddedLen);
     memcpy(msg, input, len);
-    msg[len] = 0x80;  // Append bit '1'
-    
-    // Append length in bits (big-endian)
+    msg[len] = 0x80;
     for (int i = 0; i < 8; i++) {
         msg[paddedLen - 1 - i] = (bitLen >> (i * 8)) & 0xff;
     }
     
-    // Process each 64-byte chunk
     for (size_t chunk = 0; chunk < paddedLen; chunk += 64) {
         uint32_t w[64];
         
-        // Break chunk into 16 32-bit big-endian words
         for (int i = 0; i < 16; i++) {
             w[i] = ((uint32_t)msg[chunk + i*4] << 24) |
                    ((uint32_t)msg[chunk + i*4 + 1] << 16) |
@@ -100,16 +92,13 @@ void PasswordManager::sha256(const char* input, char* output) {
                    ((uint32_t)msg[chunk + i*4 + 3]);
         }
         
-        // Extend to 64 words
         for (int i = 16; i < 64; i++) {
             w[i] = SIG1(w[i-2]) + w[i-7] + SIG0(w[i-15]) + w[i-16];
         }
         
-        // Initialize working variables
         uint32_t a = h[0], b = h[1], c = h[2], d = h[3];
         uint32_t e = h[4], f = h[5], g = h[6], hh = h[7];
         
-        // Compression
         for (int i = 0; i < 64; i++) {
             uint32_t k = pgm_read_dword(&K[i]);
             uint32_t t1 = hh + EP1(e) + CH(e, f, g) + k + w[i];
@@ -124,7 +113,6 @@ void PasswordManager::sha256(const char* input, char* output) {
     
     free(msg);
     
-    // Convert to hex string
     for (int i = 0; i < 8; i++) {
         sprintf(output + i*8, "%08lx", (unsigned long)h[i]);
     }
@@ -140,11 +128,9 @@ bool PasswordManager::validateCurrentInput() {
         return false;
     }
     
-    // Compute SHA256 of input
     char inputHash[65];
     sha256(currentInput.c_str(), inputHash);
     
-    // Compare with stored hash (case-insensitive)
     bool match = (strcasecmp(inputHash, _pinHash) == 0);
     Serial.println(match ? F("PIN OK") : F("PIN err"));
     

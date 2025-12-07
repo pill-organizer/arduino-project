@@ -1,8 +1,4 @@
-/**
- * SerialLCDReceiver.cpp
- * 
- * Implementation of SerialLCDReceiver class
- */
+// serial lcd receiver implementation
 
 #include "SerialLCDReceiver.h"
 #include "LCDManager.h"
@@ -28,7 +24,6 @@ void SerialLCDReceiver::update() {
         char c = _serial->read();
         
         if (c == PROTOCOL_TERMINATOR) {
-            // End of command - process it
             _buffer[_bufferIndex] = '\0';
             if (_bufferIndex > 0) {
                 processCommand(_buffer);
@@ -36,7 +31,6 @@ void SerialLCDReceiver::update() {
             _bufferIndex = 0;
             memset(_buffer, 0, sizeof(_buffer));
         } else if (_bufferIndex < MAX_MESSAGE_LENGTH - 1) {
-            // Add character to buffer
             _buffer[_bufferIndex++] = c;
         }
     }
@@ -65,7 +59,6 @@ char* SerialLCDReceiver::getToken(char** str, char delimiter) {
 }
 
 void SerialLCDReceiver::processCommand(const char* cmd) {
-    // Make a working copy of the command
     char cmdCopy[MAX_MESSAGE_LENGTH];
     strncpy(cmdCopy, cmd, sizeof(cmdCopy) - 1);
     cmdCopy[sizeof(cmdCopy) - 1] = '\0';
@@ -77,10 +70,7 @@ void SerialLCDReceiver::processCommand(const char* cmd) {
         return;
     }
     
-    // ----------------------------------------
-    // Process TIME command
-    // Format: TIME:HH:MM:SS:WIFI:SYNC:COLON
-    // ----------------------------------------
+    // time command
     if (strcmp(command, CMD_TIME) == 0) {
         char* hourStr = getToken(&ptr, PROTOCOL_DELIMITER);
         char* minStr = getToken(&ptr, PROTOCOL_DELIMITER);
@@ -100,10 +90,7 @@ void SerialLCDReceiver::processCommand(const char* cmd) {
             _lcd.showTimeAndStatus(hour, minute, second, wifi, sync, colonVisible);
         }
     }
-    // ----------------------------------------
-    // Process PILL command
-    // Format: PILL:NAME:HH:MM
-    // ----------------------------------------
+    // pill command
     else if (strcmp(command, CMD_PILL) == 0) {
         char* name = getToken(&ptr, PROTOCOL_DELIMITER);
         char* hourStr = getToken(&ptr, PROTOCOL_DELIMITER);
@@ -115,16 +102,11 @@ void SerialLCDReceiver::processCommand(const char* cmd) {
             _lcd.showNextPill(name, hour, minute);
         }
     }
-    // ----------------------------------------
-    // Process NOPILL command
-    // ----------------------------------------
+    // no pill command
     else if (strcmp(command, CMD_NOPILL) == 0) {
         _lcd.showNoPills();
     }
-    // ----------------------------------------
-    // Process SENSOR command
-    // Format: SENSOR:TEMP:HUMID
-    // ----------------------------------------
+    // sensor command
     else if (strcmp(command, CMD_SENSOR) == 0) {
         char* tempStr = getToken(&ptr, PROTOCOL_DELIMITER);
         char* humStr = getToken(&ptr, PROTOCOL_DELIMITER);
@@ -135,73 +117,51 @@ void SerialLCDReceiver::processCommand(const char* cmd) {
             _lcd.showSensorData(temp, humid);
         }
     }
-    // ----------------------------------------
-    // Process ALARM command
-    // Format: ALARM:NAME
-    // ----------------------------------------
+    // alarm command
     else if (strcmp(command, CMD_ALARM) == 0) {
         char* name = getToken(&ptr, PROTOCOL_DELIMITER);
         if (name) {
             _lcd.showAlarmActive(name);
         }
     }
-    // ----------------------------------------
-    // Process MSG command
-    // Format: MSG:LINE1:LINE2
-    // ----------------------------------------
+    // message command
     else if (strcmp(command, CMD_MESSAGE) == 0) {
         char* line1 = getToken(&ptr, PROTOCOL_DELIMITER);
         char* line2 = getToken(&ptr, PROTOCOL_DELIMITER);
         
         _lcd.showMessage(line1 ? line1 : "", line2 ? line2 : "");
     }
-    // ----------------------------------------
-    // Process STARTUP command
-    // ----------------------------------------
+    // startup command
     else if (strcmp(command, CMD_STARTUP) == 0) {
         _lcd.showStartup();
     }
-    // ----------------------------------------
-    // Process WIFICONN command
-    // Format: WIFICONN:SSID
-    // ----------------------------------------
+    // wifi connecting command
     else if (strcmp(command, CMD_WIFICONN) == 0) {
         char* ssid = getToken(&ptr, PROTOCOL_DELIMITER);
         if (ssid) {
             _lcd.showWiFiConnecting(ssid);
         }
     }
-    // ----------------------------------------
-    // Process SYNCING command
-    // ----------------------------------------
+    // syncing command
     else if (strcmp(command, CMD_SYNCING) == 0) {
         _lcd.showSyncing();
     }
-    // ----------------------------------------
-    // Process BACKLIGHT command
-    // Format: BACKLIGHT:0/1
-    // ----------------------------------------
+    // backlight command
     else if (strcmp(command, CMD_BACKLIGHT) == 0) {
         char* stateStr = getToken(&ptr, PROTOCOL_DELIMITER);
         if (stateStr) {
             _lcd.setBacklight(atoi(stateStr) == 1);
         }
     }
-    // ----------------------------------------
-    // Process CLEAR command
-    // ----------------------------------------
+    // clear command
     else if (strcmp(command, CMD_CLEAR) == 0) {
         _lcd.clear();
     }
-    // ----------------------------------------
-    // Process PINHASH command
-    // Format: PINHASH:64_CHAR_HASH
-    // ----------------------------------------
+    // pin hash command
     else if (strcmp(command, CMD_PINHASH) == 0) {
         char* hash = getToken(&ptr, PROTOCOL_DELIMITER);
         if (hash) {
             _passwordMgr.setPinHash(hash);
         }
     }
-    // Unknown commands are silently ignored to save memory
 }

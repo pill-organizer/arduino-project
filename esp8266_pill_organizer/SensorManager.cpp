@@ -1,15 +1,7 @@
-/**
- * SensorManager.cpp - Environmental Sensor Management Implementation
- * 
- * Handles DHT11 temperature/humidity sensor operations
- * for the Smart Pill Organizer
- */
+// sensor manager implementation
 
 #include "SensorManager.h"
 
-// ============================================
-// Constructor
-// ============================================
 SensorManager::SensorManager(uint8_t dhtPin)
     : _dht(dhtPin)
     , _lastTemperature(0)
@@ -25,7 +17,6 @@ SensorReading SensorManager::read() {
     reading.valid = false;
     reading.errorCode = 0;
     
-    // Read from DHT11
     int result = _dht.readTemperatureHumidity(reading.temperature, reading.humidity);
     reading.errorCode = result;
     
@@ -36,14 +27,15 @@ SensorReading SensorManager::read() {
         _lastReadingValid = true;
     } else {
         _lastReadingValid = false;
+        Serial.print("DHT11 err ");
+        Serial.print(result);
+        Serial.print(": ");
+        Serial.println(getErrorMessage(result));
     }
     
     return reading;
 }
 
-// ============================================
-// Getters
-// ============================================
 int SensorManager::getLastTemperature() const {
     return _lastTemperature;
 }
@@ -56,9 +48,6 @@ bool SensorManager::isLastReadingValid() const {
     return _lastReadingValid;
 }
 
-// ============================================
-// Error Messages
-// ============================================
 String SensorManager::getErrorMessage(int errorCode) {
     switch (errorCode) {
         case 0:

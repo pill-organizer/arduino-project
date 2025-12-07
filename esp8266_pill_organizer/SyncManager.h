@@ -1,9 +1,4 @@
-/**
- * SyncManager.h - Firebase Synchronization Management
- * 
- * Handles periodic and on-demand synchronization with Firebase
- * for the Smart Pill Organizer
- */
+// sync manager - firebase synchronization
 
 #ifndef SYNC_MANAGER_H
 #define SYNC_MANAGER_H
@@ -108,7 +103,7 @@ private:
     bool _initialSyncDone;
     bool _pushNotificationsEnabled;
     
-    // Environment thresholds (from Firebase config)
+    // environment thresholds
     int _minTemp;
     int _maxTemp;
     int _minHumidity;

@@ -1,8 +1,4 @@
-/**
- * KeypadManager.cpp
- * 
- * Implementation of KeypadManager class
- */
+// keypad manager implementation
 
 #include "KeypadManager.h"
 
